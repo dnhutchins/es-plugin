@@ -1,0 +1,6 @@
+grant {
+    permission java.net.SocketPermission "*", "connect";
+    permission java.net.SocketPermission "*", "listen";
+    permission java.net.SocketPermission "*", "resolve";
+    permission java.net.SocketPermission "*", "listen,resolve";
+};
