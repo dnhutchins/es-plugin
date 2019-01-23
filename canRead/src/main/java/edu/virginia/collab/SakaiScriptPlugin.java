@@ -1,12 +1,16 @@
 package edu.virginia.collab;
 
 import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.security.AccessController;
 import java.security.PrivilegedActionException;
 import java.security.PrivilegedExceptionAction;
 import java.util.Map;
 import java.util.function.BiFunction;
+import org.apache.commons.httpclient.Cookie;
 import org.apache.commons.httpclient.HttpClient;
+import org.apache.commons.httpclient.HttpState;
 import org.apache.commons.httpclient.HttpStatus;
 import org.apache.commons.httpclient.methods.GetMethod;
 import org.apache.lucene.index.LeafReaderContext;
@@ -45,18 +49,18 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
       if ("canRead".equals(scriptSource)) {
         return (p, l) ->
             new SearchScript() {
-              final String userId;
-              final String endpoint;
+              final String sessionId;
+              final String serverId;
 
               {
-                if (p.containsKey("userId") == false) {
-                  throw new IllegalArgumentException("Missing parameter [userId]");
+                if (p.containsKey("sessionId") == false) {
+                  throw new IllegalArgumentException("Missing parameter [sessionId]");
                 }
-                if (p.containsKey("endpoint") == false) {
-                  throw new IllegalArgumentException("Missing parameter [endpoint]");
+                if (p.containsKey("serverId") == false) {
+                  throw new IllegalArgumentException("Missing parameter [serverId]");
                 }
-                userId = p.get("userId").toString();
-                endpoint = p.get("endpoint").toString();
+                sessionId = p.get("sessionId").toString();
+                serverId = p.get("serverId").toString();
               }
 
               @Override
@@ -70,7 +74,25 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
                   SecurityManager sm = System.getSecurityManager();
 
                   private boolean checkAPI(String reference) {
-                    GetMethod method = new GetMethod(endpoint + "?userId=" + userId);
+                    HttpState httpState = client.getState();
+                    Cookie jsessionId = new Cookie();
+                    jsessionId.setDomain(serverId);
+                    jsessionId.setPath("/");
+                    jsessionId.setName("JSESSIONID");
+                    jsessionId.setValue(sessionId + "." + serverId);
+                    httpState.addCookie(jsessionId);
+                    client.setState(httpState);
+                    String encodedReference = "";
+                    try {
+                      encodedReference = URLEncoder.encode(reference, "UTF-8");
+                    } catch (UnsupportedEncodingException e) {
+                      System.err.println("UTF-8 encoding not supported: " + e.getMessage());
+                    }
+
+                    GetMethod method =
+                        new GetMethod(
+                            "http://" + serverId + "/api/canRead?reference=" + encodedReference);
+
                     try {
                       if (sm != null) sm.checkPermission(new SpecialPermission());
                       int statusCode =
