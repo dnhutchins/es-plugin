@@ -91,7 +91,7 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
 
                     GetMethod method =
                         new GetMethod(
-                            "http://" + serverId + "/api/canRead?reference=" + encodedReference);
+                            "http://" + serverId + ":8080/api/search/checkAccess?reference=" + encodedReference);
 
                     try {
                       if (sm != null) sm.checkPermission(new SpecialPermission());
