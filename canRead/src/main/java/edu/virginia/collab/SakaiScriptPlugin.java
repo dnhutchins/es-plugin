@@ -46,21 +46,53 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
     @Override
     public BiFunction<Map<String, Object>, SearchLookup, SearchScript> compile(
         String scriptName, String scriptSource, Map<String, String> params) {
-      if ("canRead".equals(scriptSource)) {
+
+      if ("checkStatus".equals(scriptSource)) {
         return (p, l) ->
             new SearchScript() {
+
+              final String queryName;
+              final String queryField;
               final String sessionId;
               final String serverId;
+              final String apiPath;
+              final String apiPort;
+              final String apiProtocol;
 
               {
+                if (p.containsKey("queryName") == false) {
+                  throw new IllegalArgumentException("Missing parameter [queryName]");
+                }
+                if (p.containsKey("queryField") == false) {
+                  throw new IllegalArgumentException("Missing parameter [queryField]");
+                }
                 if (p.containsKey("sessionId") == false) {
                   throw new IllegalArgumentException("Missing parameter [sessionId]");
                 }
                 if (p.containsKey("serverId") == false) {
                   throw new IllegalArgumentException("Missing parameter [serverId]");
                 }
+                if (p.containsKey("api") == false) {
+                  throw new IllegalArgumentException("Missing parameter [api]");
+                }
+                if (p.containsKey("port") == false) {
+                  throw new IllegalArgumentException("Missing parameter [port]");
+                }
+                if (p.containsKey("protocol") == false) {
+                  throw new IllegalArgumentException("Missing parameter [protocol]");
+                }
+                queryName = p.get("queryName").toString();
+                queryField = p.get("queryField").toString();
                 sessionId = p.get("sessionId").toString();
                 serverId = p.get("serverId").toString();
+                String apiPathT = p.get("api").toString();
+                apiPathT = apiPathT.startsWith("/") ? apiPathT : "/" + apiPathT;
+                apiPath =
+                    apiPathT.endsWith("/")
+                        ? apiPathT.substring(0, apiPathT.length() - 1)
+                        : apiPathT;
+                apiPort = p.get("port").toString();
+                apiProtocol = p.get("protocol").toString();
               }
 
               @Override
@@ -89,12 +121,19 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
                       System.err.println("UTF-8 encoding not supported: " + e.getMessage());
                     }
 
-                    String targetUrl = "http://" + serverId + ":8080/api/search/checkAccess?reference=" + encodedReference;
+                    String targetUrl =
+                        apiProtocol
+                            + "://"
+                            + serverId
+                            + ":"
+                            + apiPort
+                            + apiPath
+                            + "?"
+                            + queryName
+                            + "="
+                            + encodedReference;
 
-                    System.out.println(targetUrl);
-
-                    GetMethod method =
-                        new GetMethod(targetUrl);
+                    GetMethod method = new GetMethod(targetUrl);
 
                     try {
                       if (sm != null) sm.checkPermission(new SpecialPermission());
@@ -134,7 +173,7 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
 
                   public Boolean runAsBoolean() {
                     LeafFieldsLookup lfl = leafLookup.fields();
-                    String docRef = (String) ((FieldLookup) lfl.get("reference")).getValue();
+                    String docRef = (String) ((FieldLookup) lfl.get(queryField)).getValue();
                     return checkAPI(docRef);
                   }
 
