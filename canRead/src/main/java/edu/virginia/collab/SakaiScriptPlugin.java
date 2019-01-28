@@ -89,9 +89,12 @@ public class SakaiScriptPlugin extends Plugin implements ScriptPlugin {
                       System.err.println("UTF-8 encoding not supported: " + e.getMessage());
                     }
 
+                    String targetUrl = "http://" + serverId + ":8080/api/search/checkAccess?reference=" + encodedReference;
+
+                    System.out.println(targetUrl);
+
                     GetMethod method =
-                        new GetMethod(
-                            "http://" + serverId + ":8080/api/search/checkAccess?reference=" + encodedReference);
+                        new GetMethod(targetUrl);
 
                     try {
                       if (sm != null) sm.checkPermission(new SpecialPermission());
